@@ -1,4 +1,3 @@
-import re
 from collections import UserDict
 from exceptions import (
     InvalidNameError,
@@ -25,10 +24,9 @@ class Name(Field):
 
 class Phone(Field):
     def __init__(self, value):
-        clean_number = re.sub(r"[^\d]", "", str(value))
-        if not clean_number or len(clean_number) != 10:
+        if not value or not value.isdigit() or len(value) != 10:
             raise InvalidPhoneError("Phone number must contain exactly 10 digits.")
-        super().__init__(clean_number)
+        super().__init__(value)
 
 
 class Record:
@@ -41,28 +39,18 @@ class Record:
         self.phones.append(phone_obj)
 
     def remove_phone(self, phone: str) -> None:
-        phone_to_remove = Phone(phone)
-        for x in self.phones:
-            if x.value == phone_to_remove.value:
-                self.phones.remove(x)
-                return
-        raise PhoneNotFoundError(f"Phone {phone} not found in record.")
+        phone_to_remove = self.find_phone(phone)
+        self.phones.remove(phone_to_remove)
 
     def edit_phone(self, old_phone: str, new_phone: str) -> None:
-        old_phone_obj = Phone(old_phone)
-        new_phone_obj = Phone(new_phone)
-
-        for idx, x in enumerate(self.phones):
-            if x.value == old_phone_obj.value:
-                self.phones[idx] = new_phone_obj
-                return
-        raise PhoneNotFoundError(f"Phone {old_phone} not found in record.")
+        phone_to_edit = self.find_phone(old_phone)
+        idx = self.phones.index(phone_to_edit)
+        self.phones[idx] = Phone(new_phone)
 
     def find_phone(self, phone: str) -> Phone:
-        phone_to_find = Phone(phone)
-        for p in self.phones:
-            if p.value == phone_to_find.value:
-                return p
+        for phone_obj in self.phones:
+            if phone_obj.value == phone:
+                return phone_obj
         raise PhoneNotFoundError(f"Phone {phone} not found in record.")
 
     def __str__(self):
